@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NovaBank — Savings Account Application (Desktop)</title>
+<style>
+  :root {
+    --bg: #f2f5fa;
+    --card: #ffffff;
+    --brand: #1f4fd8;
+    --brand-dark: #16359c;
+    --text: #1c2333;
+    --muted: #67718a;
+    --line: #dde3ef;
+    --green: #14a05a;
+    --highlight: #fff7d6;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  .topbar {
+    background: linear-gradient(90deg, var(--brand-dark), var(--brand));
+    color: #fff;
+    padding: 14px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky; top: 0; z-index: 10;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-size: 19px; font-weight: 700; }
+  .brand .logo {
+    width: 34px; height: 34px; border-radius: 9px;
+    background: rgba(255,255,255,.18);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .agent-badge {
+    display: flex; align-items: center; gap: 8px;
+    background: rgba(255,255,255,.14);
+    border: 1px solid rgba(255,255,255,.3);
+    padding: 7px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+  }
+  .agent-badge .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: #9aa5c2;
+  }
+  .agent-badge.live .dot { background: #4ade80; animation: blink 1.3s infinite; }
+  @keyframes blink { 50% { opacity: .3; } }
+
+  .wrap {
+    max-width: 880px;
+    margin: 32px auto 60px;
+    padding: 0 24px;
+  }
+  .page-head { margin-bottom: 18px; }
+  .page-head h1 { font-size: 26px; }
+  .page-head p { color: var(--muted); margin-top: 4px; font-size: 14.5px; }
+
+  .progress-wrap {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 14px 20px;
+    margin-bottom: 20px;
+    display: flex; align-items: center; gap: 16px;
+  }
+  .progress-track {
+    flex: 1; height: 8px; border-radius: 6px;
+    background: #e8edf7; overflow: hidden;
+  }
+  .progress-bar {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, var(--brand), #6a8dff);
+    border-radius: 6px;
+    transition: width .5s ease;
+  }
+  .progress-label { font-size: 13px; color: var(--muted); white-space: nowrap; }
+
+  form.card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 28px 32px 32px;
+    box-shadow: 0 8px 30px rgba(28,42,80,.06);
+  }
+  fieldset {
+    border: none;
+    margin-bottom: 26px;
+  }
+  legend {
+    font-size: 13px; font-weight: 700;
+    letter-spacing: 1.2px; text-transform: uppercase;
+    color: var(--brand);
+    margin-bottom: 14px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--line);
+    width: 100%;
+  }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; }
+  .field.full { grid-column: 1 / -1; }
+  label {
+    display: block;
+    font-size: 13px; font-weight: 600;
+    margin-bottom: 6px;
+    color: #3a4562;
+  }
+  input, select, textarea {
+    width: 100%;
+    padding: 11px 13px;
+    font-size: 14.5px;
+    font-family: inherit;
+    border: 1.5px solid var(--line);
+    border-radius: 9px;
+    background: #fafbfe;
+    color: var(--text);
+    transition: border-color .2s, background .2s, box-shadow .2s;
+  }
+  textarea { resize: none; height: 66px; }
+  .field.focused input, .field.focused select, .field.focused textarea {
+    border-color: var(--brand);
+    box-shadow: 0 0 0 3px rgba(31,79,216,.13);
+  }
+  .field.filling input, .field.filling select, .field.filling textarea {
+    background: var(--highlight);
+    border-color: #eab308;
+  }
+  .field.done input, .field.done select, .field.done textarea {
+    border-color: var(--green);
+    background: #f2fcf6;
+  }
+  .field { position: relative; }
+  .tick {
+    position: absolute;
+    right: 10px; top: 34px;
+    color: var(--green);
+    font-size: 15px;
+    opacity: 0;
+    transform: scale(.5);
+    transition: all .25s ease;
+  }
+  .field.done .tick { opacity: 1; transform: scale(1); }
+  .field textarea + .tick { top: 34px; }
+
+  .checkbox-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 11px 13px;
+    border: 1.5px solid var(--line);
+    border-radius: 9px;
+    background: #fafbfe;
+    transition: all .2s;
+  }
+  .checkbox-row input { width: 17px; height: 17px; accent-color: var(--brand); }
+  .checkbox-row span { font-size: 14.5px; }
+  .field.done .checkbox-row { border-color: var(--green); background: #f2fcf6; }
+  .field.focused .checkbox-row { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(31,79,216,.13); }
+
+  .form-footer {
+    display: flex; align-items: center; justify-content: space-between;
+    padding-top: 6px;
+  }
+  .form-footer .note { font-size: 12.5px; color: var(--muted); max-width: 55%; }
+  .submit-btn {
+    background: var(--brand);
+    color: #fff; border: none;
+    font-size: 15px; font-weight: 600;
+    padding: 13px 34px;
+    border-radius: 10px;
+    cursor: not-allowed;
+    opacity: .45;
+    transition: all .25s;
+  }
+  .submit-btn.ready { opacity: 1; cursor: pointer; animation: readyPulse 1.5s infinite; }
+  @keyframes readyPulse { 50% { box-shadow: 0 0 0 8px rgba(31,79,216,.12); } }
+
+  .review-banner {
+    display: none;
+    align-items: center; gap: 10px;
+    background: #fff7e0;
+    border: 1px solid #f2d270;
+    color: #7a5b00;
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-size: 14px;
+    margin-bottom: 18px;
+  }
+  .review-banner.show { display: flex; animation: fadeIn .3s; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(-6px); } }
+
+  /* Waiting / success overlays */
+  .overlay {
+    position: fixed; inset: 0;
+    background: rgba(18,26,48,.55);
+    backdrop-filter: blur(4px);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 50;
+  }
+  .overlay.hidden { display: none; }
+  .overlay .panel {
+    background: #fff;
+    border-radius: 18px;
+    padding: 40px 48px;
+    text-align: center;
+    max-width: 430px;
+    box-shadow: 0 30px 80px rgba(0,0,0,.35);
+    animation: popIn .35s ease;
+  }
+  @keyframes popIn { from { opacity: 0; transform: scale(.92); } }
+  .panel .big { font-size: 52px; margin-bottom: 14px; }
+  .panel h2 { font-size: 21px; margin-bottom: 8px; }
+  .panel p { color: var(--muted); font-size: 14.5px; line-height: 1.55; }
+  .panel .ref {
+    margin-top: 16px;
+    font-size: 15px; font-weight: 700;
+    background: #eef4ff; color: var(--brand);
+    padding: 10px 18px; border-radius: 9px;
+    display: inline-block;
+    letter-spacing: .5px;
+  }
+  .phone-ring {
+    width: 74px; height: 74px;
+    margin: 0 auto 18px;
+    border-radius: 50%;
+    background: #eef4ff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 32px;
+    animation: ring 1.8s infinite;
+  }
+  @keyframes ring {
+    0%, 100% { transform: rotate(0); }
+    10% { transform: rotate(-12deg); }
+    20% { transform: rotate(10deg); }
+    30% { transform: rotate(-8deg); }
+    40% { transform: rotate(0); }
+  }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="logo">🏦</span> NovaBank</div>
+    <div class="agent-badge" id="agentBadge">
+      <span class="dot"></span>
+      <span id="agentBadgeText">Waiting for call…</span>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="page-head">
+      <h1>Savings Account Application</h1>
+      <p>This secure form is being completed <b>live by your NovaBank voice assistant</b> while you speak on the call. Review anytime — you stay in control.</p>
+    </div>
+
+    <div class="progress-wrap">
+      <div class="progress-track"><div class="progress-bar" id="progressBar"></div></div>
+      <span class="progress-label" id="progressLabel">0 of 10 fields completed</span>
+    </div>
+
+    <div class="review-banner" id="reviewBanner">
+      👀 <b>Please review your details.</b>&nbsp;The agent has finished filling the form and is waiting for your confirmation on the call.
+    </div>
+
+    <form class="card" onsubmit="return false;">
+      <fieldset>
+        <legend>Personal Details</legend>
+        <div class="grid">
+          <div class="field" data-field="fullName">
+            <label>Full Name (as per PAN)</label>
+            <input type="text" readonly placeholder="—" />
+            <span class="tick">✔</span>
+          </div>
+          <div class="field" data-field="dob">
+            <label>Date of Birth</label>
+            <input type="date" readonly />
+            <span class="tick">✔</span>
+          </div>
+          <div class="field" data-field="mobile">
+            <label>Mobile Number</label>
+            <input type="text" readonly placeholder="—" />
+            <span class="tick">✔</span>
+          </div>
+          <div class="field" data-field="email">
+            <label>Email Address</label>
+            <input type="text" readonly placeholder="—" />
+            <span class="tick">✔</span>
+          </div>
+          <div class="field full" data-field="address">
+            <label>Residential Address</label>
+            <textarea readonly placeholder="—"></textarea>
+            <span class="tick">✔</span>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>KYC Verification</legend>
+        <div class="grid">
+          <div class="field" data-field="pan">
+            <label>PAN Number</label>
+            <input type="text" readonly placeholder="—" style="text-transform: uppercase; letter-spacing: 2px;" />
+            <span class="tick">✔</span>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Account Preferences</legend>
+        <div class="grid">
+          <div class="field" data-field="accountType">
+            <label>Account Type</label>
+            <select disabled>
+              <option value="">—</option>
+              <option value="regular-savings">Regular Savings</option>
+              <option value="premium-savings">Premium Savings</option>
+            </select>
+            <span class="tick">✔</span>
+          </div>
+          <div class="field" data-field="deposit">
+            <label>Initial Deposit</label>
+            <input type="text" readonly placeholder="Min ₹ 2,000" />
+            <span class="tick">✔</span>
+          </div>
+          <div class="field" data-field="debitCard">
+            <label>Debit Card</label>
+            <div class="checkbox-row">
+              <input type="checkbox" disabled />
+              <span>Issue a complimentary NovaBank Platinum debit card</span>
+            </div>
+            <span class="tick" style="top: 38px;">✔</span>
+          </div>
+          <div class="field" data-field="nominee">
+            <label>Nominee</label>
+            <input type="text" readonly placeholder="Optional" />
+            <span class="tick">✔</span>
+          </div>
+        </div>
+      </fieldset>
+
+      <div class="form-footer">
+        <p class="note">🔒 Your details are encrypted end-to-end. The application is submitted only after your verbal confirmation on the call.</p>
+        <button class="submit-btn" id="submitBtn" disabled>Submit Application</button>
+      </div>
+    </form>
+  </main>
+
+  <div class="overlay" id="waitOverlay">
+    <div class="panel">
+      <div class="phone-ring">📞</div>
+      <h2>Waiting for your call…</h2>
+      <p>Open <b>phone.html</b> in another window and start the call.<br/>This form will fill itself automatically as you answer the assistant's questions.</p>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="successOverlay">
+    <div class="panel">
+      <div class="big">✅</div>
+      <h2>Application Submitted!</h2>
+      <p>Your savings account application was submitted by your voice assistant after your confirmation. A confirmation SMS &amp; email are on their way.</p>
+      <div class="ref" id="refNo">Ref: —</div>
+    </div>
+  </div>
+
+<script src="sim-script.js"></script>
+<script>
+  const channel = new BroadcastChannel(SIM_CHANNEL);
+  const TOTAL_FIELDS = 10;
+  let filledCount = 0;
+  let generation = 0; // bumped on reset to cancel in-flight typewriters
+
+  const badge = document.getElementById('agentBadge');
+  const badgeText = document.getElementById('agentBadgeText');
+  const progressBar = document.getElementById('progressBar');
+  const progressLabel = document.getElementById('progressLabel');
+  const reviewBanner = document.getElementById('reviewBanner');
+  const submitBtn = document.getElementById('submitBtn');
+  const waitOverlay = document.getElementById('waitOverlay');
+  const successOverlay = document.getElementById('successOverlay');
+
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const fieldEl = name => document.querySelector('.field[data-field="' + name + '"]');
+  const inputOf = f => f.querySelector('input, select, textarea');
+
+  function setProgress() {
+    progressBar.style.width = (filledCount / TOTAL_FIELDS * 100) + '%';
+    progressLabel.textContent = filledCount + ' of ' + TOTAL_FIELDS + ' fields completed';
+  }
+
+  function focusField(name) {
+    document.querySelectorAll('.field.focused').forEach(f => f.classList.remove('focused'));
+    const f = fieldEl(name);
+    if (!f) return;
+    f.classList.add('focused');
+    f.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  async function fillField(name, value) {
+    const f = fieldEl(name);
+    if (!f || f.classList.contains('done')) return;
+    const input = inputOf(f);
+    const gen = generation;
+
+    f.classList.remove('focused');
+    f.classList.add('filling');
+    f.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+    if (input.type === 'checkbox') {
+      await sleep(300);
+      if (gen !== generation) return;
+      input.checked = !!value;
+    } else if (input.tagName === 'SELECT' || input.type === 'date') {
+      await sleep(350);
+      if (gen !== generation) return;
+      input.value = value;
+    } else {
+      // typewriter effect
+      input.value = '';
+      for (const ch of String(value)) {
+        if (gen !== generation) return;
+        input.value += ch;
+        await sleep(34);
+      }
+    }
+
+    if (gen !== generation) return;
+    f.classList.remove('filling');
+    f.classList.add('done');
+    filledCount = document.querySelectorAll('.field.done').length;
+    setProgress();
+  }
+
+  function resetForm() {
+    generation++;
+    filledCount = 0;
+    setProgress();
+    document.querySelectorAll('.field').forEach(f => {
+      f.classList.remove('done', 'filling', 'focused');
+      const input = inputOf(f);
+      if (input.type === 'checkbox') input.checked = false;
+      else input.value = '';
+    });
+    reviewBanner.classList.remove('show');
+    submitBtn.classList.remove('ready');
+    submitBtn.textContent = 'Submit Application';
+    successOverlay.classList.add('hidden');
+    waitOverlay.classList.remove('hidden');
+    badge.classList.remove('live');
+    badgeText.textContent = 'Waiting for call…';
+  }
+
+  channel.onmessage = async ({ data }) => {
+    switch (data.type) {
+      case 'call-started':
+        resetForm();
+        waitOverlay.classList.add('hidden');
+        badge.classList.add('live');
+        badgeText.textContent = 'Agent connected — filling live';
+        break;
+      case 'focus':
+        focusField(data.field);
+        break;
+      case 'fill':
+        fillField(data.field, data.value);
+        break;
+      case 'review':
+        reviewBanner.classList.add('show');
+        submitBtn.disabled = false;
+        submitBtn.classList.add('ready');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        break;
+      case 'submit':
+        submitBtn.textContent = 'Submitting…';
+        await sleep(900);
+        document.getElementById('refNo').textContent = 'Ref: ' + (data.ref || 'NB-2026-48291');
+        successOverlay.classList.remove('hidden');
+        badgeText.textContent = 'Application submitted ✓';
+        break;
+      case 'call-ended':
+        badge.classList.remove('live');
+        break;
+      case 'reset':
+        resetForm();
+        break;
+    }
+  };
+</script>
+</body>
+</html>
