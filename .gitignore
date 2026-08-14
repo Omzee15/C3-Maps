@@ -1,0 +1,10 @@
+# Local Netlify folder
+.netlify
+
+# Split into their own repos:
+# github.com/Omzee15/C3-Maps-mobile
+# github.com/Omzee15/C3-Maps-server
+# github.com/Omzee15/C3-Maps-Website
+mobile/
+server/
+website/
